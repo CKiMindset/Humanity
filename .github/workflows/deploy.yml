@@ -11,11 +11,7 @@ concurrency:
 
 jobs:
   deploy:
-    runs-on: ubuntu-latest
-    env:
-      REMOTE: ${{ secrets.REMOTE_USER }}@${{ secrets.REMOTE_HOST }}
-      REMOTE_PATH: ${{ secrets.REMOTE_PATH }}
-      SSH: ssh -p ${{ secrets.REMOTE_PORT }} -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new
+    runs-on: [self-hosted, humanity]
     steps:
       - uses: actions/checkout@v4
 
@@ -35,20 +31,18 @@ jobs:
         env:
           FRONT_URL: ${{ vars.FRONT_URL }}
 
-      - name: Set up SSH key
+      - name: Copy to app directory
         run: |
-          install -m 700 -d ~/.ssh
-          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-
-      - name: Upload
-        run: |
-          $SSH "$REMOTE" "mkdir -p '$REMOTE_PATH/front/dist' '$REMOTE_PATH/server'"
-          # --delete only inside folders we own; server/.env, data/ and backups/ on the host are never touched.
-          rsync -az --delete -e "$SSH" front/dist/ "$REMOTE:$REMOTE_PATH/front/dist/"
-          rsync -az --delete --exclude .env -e "$SSH" server/ "$REMOTE:$REMOTE_PATH/server/"
-          rsync -az -e "$SSH" package.json package-lock.json docker-compose.yml scripts "$REMOTE:$REMOTE_PATH/"
+          APP="$HOME/humanity"
+          mkdir -p "$APP/front/dist" "$APP/server"
+          # --delete only inside folders we own; server/.env, data/, deploy/ and backups/ are never touched.
+          rsync -a --delete front/dist/ "$APP/front/dist/"
+          rsync -a --delete --exclude .env server/ "$APP/server/"
+          rsync -a package.json package-lock.json docker-compose.yml "$APP/"
 
       - name: Install and restart
         run: |
-          $SSH "$REMOTE" "cd '$REMOTE_PATH' && npm ci --omit=dev && docker compose --env-file server/.env up -d --wait db && systemctl --user restart humanity"
+          cd "$HOME/humanity"
+          npm ci --omit=dev
+          docker compose --env-file server/.env up -d --wait db
+          systemctl --user restart humanity
