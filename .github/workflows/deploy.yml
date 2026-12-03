@@ -30,6 +30,7 @@ jobs:
         run: npm run build
         env:
           FRONT_URL: ${{ vars.FRONT_URL }}
+          VITE_APP_BASE_API_URL: ${{ vars.VITE_APP_BASE_API_URL }}
 
       - name: Copy to app directory
         run: |
