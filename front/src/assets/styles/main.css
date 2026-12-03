@@ -17,12 +17,20 @@
 	--color-2: #bbbbbb;
 	--color-3: #888888;
 	--color-4: #555555;
+
+	--grid: color-mix(in srgb, var(--accent) 14%, transparent);;
+	--page-bg: linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 1.5rem 1.5rem, linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 1.5rem 1.5rem, linear-gradient(color-mix(in srgb, var(--accent) 22%, transparent) 1px, transparent 1px) 0 0 / 7.5rem 7.5rem, linear-gradient(90deg, color-mix(in srgb, var(--accent) 22%, transparent) 1px, transparent 1px) 0 0 / 7.5rem 7.5rem, var(--bg);
 }
 
 * {
-
+	margin: 0;
+	color: var(--text);
+	font-family: 'Inter', sans-serif;
 }
 
 body {
-	background-color: var(--bg);
+	width: 100%;
+	height: 100vh;
+	background: var(--page-bg);
+	background-attachment: fixed;
 }
