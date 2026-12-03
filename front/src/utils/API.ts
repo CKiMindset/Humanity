@@ -6,7 +6,7 @@ export default class API {
 
 		Object.entries(options || {}).forEach(([key, value]) => {
 			if (value !== undefined && value !== null) {
-				url += url.includes('?') ? `&${key}=${encodeURIComponent(value)}` : `?${key}=${encodeURIComponent(value)}`;
+				url += url.includes('?') ? `&${key}=${value}` : `?${key}=${value}`;
 			}
 		});
 
