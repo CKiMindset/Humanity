@@ -8,6 +8,8 @@ import cors from 'cors';
 
 import { CorsOptions } from 'cors';
 import { events } from './features/events';
+import { GetTags } from './features/GetTags';
+import { GetEventWithTags } from './features/GetEventWithTags';
 
 const corsOptions: CorsOptions = {
   origin: true, // Autorise l'origine de la requête (ou mettez 'http://localhost:5173' par exemple)
@@ -23,6 +25,8 @@ app.use(express.json({ limit: '1mb' }));
 app.use('/api', rateLimit(600, 60_000));
 
 app.use('/api/events', events);
+app.use('/api/eventsWithTags', GetEventWithTags);
+app.use('/api/tags', GetTags);
 
 // 3. Gestion des erreurs toujours à la fin
 app.use(notFound);
