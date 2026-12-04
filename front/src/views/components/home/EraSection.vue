@@ -66,7 +66,11 @@ function slide(direction: number): void {
 					</button>
 				</div>
 				<ul ref="track" class="slider__track" @scroll="updateEnds">
-					<li v-for="event in events" :key="event.id">
+					<li
+						v-for="event in events"
+						:key="event.id"
+						:data-year="new Date(event.date).getFullYear()"
+					>
 						<EventCard :event="event" />
 					</li>
 				</ul>

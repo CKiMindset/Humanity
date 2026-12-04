@@ -29,6 +29,22 @@ const picture = computed(() => {
 
 	return `${base}/${path}`;
 });
+
+const sourceUrl = computed(() => {
+	const value = props.event.source?.trim() ?? '';
+	return /^https?:\/\//i.test(value) ? value : '';
+});
+
+const sourceLabel = computed(() => {
+	if (!sourceUrl.value) {
+		return props.event.source?.trim() ?? '';
+	}
+	try {
+		return new URL(sourceUrl.value).hostname.replace(/^www\./, '');
+	} catch {
+		return 'Source';
+	}
+});
 </script>
 
 <template>
@@ -51,6 +67,10 @@ const picture = computed(() => {
 			<h3 class="card__title">{{ event.title }}</h3>
 			<p v-if="event.description" class="card__text">{{ event.description }}</p>
 		</div>
+		<p v-if="sourceLabel" class="card__source mono">
+			<a v-if="sourceUrl" :href="sourceUrl" target="_blank" rel="noopener noreferrer">Source · {{ sourceLabel }}</a>
+			<span v-else>Source · {{ sourceLabel }}</span>
+		</p>
 	</article>
 </template>
 
@@ -138,5 +158,18 @@ const picture = computed(() => {
 	margin-top: 0.5rem;
 	font-size: 0.88rem;
 	color: var(--text-muted);
+}
+
+.card__source {
+	flex-shrink: 0;
+	margin-top: 0.85rem;
+	font-size: 0.68rem;
+	letter-spacing: 0.04em;
+	color: var(--text-muted);
+}
+
+.card__source a {
+	color: inherit;
+	text-decoration: underline;
 }
 </style>
