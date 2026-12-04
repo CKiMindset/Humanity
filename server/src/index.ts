@@ -22,7 +22,7 @@ app.options('/{*splat}', cors(corsOptions)); app.set('trust proxy', 'loopback');
 app.use(express.json({ limit: '1mb' }));
 app.use('/api', rateLimit(600, 60_000));
 
-app.use('/events', events);
+app.use('/api/events', events);
 
 // 3. Gestion des erreurs toujours à la fin
 app.use(notFound);
