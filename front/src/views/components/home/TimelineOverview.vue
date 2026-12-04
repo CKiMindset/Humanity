@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { eraOf, eras, MUSEUM_END, MUSEUM_START } from '@/content/eras';
 import type { EventInterface } from '@/interfaces/EventInterface';
 import SectionHeading from '@/views/components/ui/SectionHeading.vue';
@@ -17,12 +17,34 @@ const ticks = Array.from({ length: span + 1 }, (_, offset) => {
 	return { year, kind: offset % 10 === 0 ? 'major' : offset % 5 === 0 ? 'mid' : 'minor' };
 });
 
-const markers = computed(() => props.events.map((event) => ({
-	id: event.id,
-	year: new Date(event.date).getFullYear(),
-	title: event.title,
-	eraId: eraOf(new Date(event.date).getFullYear())?.id ?? '',
-})));
+interface YearGroup {
+	year: number;
+	eraId: string;
+	items: { id: number; title: string }[];
+}
+
+const groups = computed(() => {
+	const byYear = new Map<number, YearGroup>();
+
+	for (const event of props.events) {
+		const year = new Date(event.date).getFullYear();
+		if (Number.isNaN(year)) {
+			continue;
+		}
+		const group = byYear.get(year) ?? { year, eraId: eraOf(year)?.id ?? '', items: [] };
+		group.items.push({ id: event.id, title: event.title });
+		byYear.set(year, group);
+	}
+
+	return [...byYear.values()].sort((a, b) => a.year - b.year);
+});
+
+const activeYear = ref<number | null>(null);
+const active = computed(() => groups.value.find((group) => group.year === activeYear.value));
+
+function showYear(year: number): void {
+	activeYear.value = year;
+}
 </script>
 
 <template>
@@ -55,18 +77,30 @@ const markers = computed(() => props.events.map((event) => ({
 					>
 						<span v-if="tick.kind === 'major'" class="overview__tick-label mono">{{ tick.year }}</span>
 					</span>
-					<a
-						v-for="(marker, index) in markers"
-						:key="marker.id"
-						:href="`#${marker.eraId}`"
+					<button
+						v-for="group in groups"
+						:key="group.year"
+						type="button"
 						class="overview__marker"
-						:class="`overview__marker--row${index % 3}`"
-						:style="{ left: position(marker.year) }"
-					>
-						<span class="overview__marker-year mono">{{ marker.year }}</span>
-						<span class="overview__marker-title">{{ marker.title }}</span>
-					</a>
+						:class="{ 'is-active': activeYear === group.year }"
+						:style="{ left: position(group.year) }"
+						:aria-label="`${group.year}, ${group.items.length} réussites`"
+						@mouseenter="showYear(group.year)"
+						@focus="showYear(group.year)"
+						@click="showYear(group.year)"
+					/>
 					<span class="overview__now mono" :style="{ left: position(MUSEUM_END) }">{{ MUSEUM_END }} · Aujourd'hui</span>
+				</div>
+				<div class="overview__detail" aria-live="polite">
+					<p v-if="!active" class="overview__hint">Survolez un point pour lire les réussites de l'année.</p>
+					<template v-else>
+						<p class="overview__detail-year mono">{{ active.year }}</p>
+						<ul class="overview__detail-list">
+							<li v-for="item in active.items" :key="item.id">
+								<a :href="`#${active.eraId}`">{{ item.title }}</a>
+							</li>
+						</ul>
+					</template>
 				</div>
 			</div>
 		</div>
@@ -83,7 +117,7 @@ const markers = computed(() => props.events.map((event) => ({
 .overview__track {
 	position: relative;
 	min-width: 1000px;
-	height: 290px;
+	height: 108px;
 	margin-right: 7rem;
 }
 
@@ -155,59 +189,25 @@ const markers = computed(() => props.events.map((event) => ({
 
 .overview__marker {
 	position: absolute;
-	top: 60px;
-	display: flex;
-	flex-direction: column;
-	align-items: flex-start;
-	padding: 40px 0 0 0.5rem;
-	border-left: 1px dashed var(--text);
-	transform: translateX(-0.5px);
-}
-
-.overview__marker::before {
-	content: '';
-	position: absolute;
-	top: -4px;
-	left: -5px;
-	width: 9px;
-	height: 9px;
+	top: 55px;
+	left: 0;
+	width: 12px;
+	height: 12px;
+	margin-left: -6px;
+	padding: 0;
 	border: 1.5px solid var(--text);
 	background-color: var(--bg);
-	transition: background-color 0.15s ease;
+	cursor: pointer;
 }
 
-.overview__marker:hover::before {
+.overview__marker:hover,
+.overview__marker.is-active {
 	background-color: var(--text);
-}
-
-.overview__marker--row1 {
-	padding-top: 88px;
-}
-
-.overview__marker--row2 {
-	padding-top: 136px;
-}
-
-.overview__marker-year {
-	font-size: 0.65rem;
-	color: var(--text-muted);
-}
-
-.overview__marker-title {
-	max-width: 8rem;
-	font-size: 0.75rem;
-	font-weight: 600;
-	line-height: 1.2;
-	text-transform: uppercase;
-}
-
-.overview__marker:hover .overview__marker-title {
-	text-decoration: underline;
 }
 
 .overview__now {
 	position: absolute;
-	bottom: 0;
+	top: 78px;
 	transform: translateX(-100%);
 	padding: 0.35rem 0.6rem;
 	background-color: var(--text);
@@ -216,5 +216,43 @@ const markers = computed(() => props.events.map((event) => ({
 	letter-spacing: 0.1em;
 	text-transform: uppercase;
 	white-space: nowrap;
+}
+
+.overview__detail {
+	max-height: 12rem;
+	margin-top: 0.85rem;
+	overflow-y: auto;
+}
+
+.overview__hint {
+	color: var(--text-muted);
+	font-size: 0.9rem;
+}
+
+.overview__detail-year {
+	font-size: 0.8rem;
+	letter-spacing: 0.12em;
+	color: var(--text-muted);
+}
+
+.overview__detail-list {
+	margin: 0.4rem 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.overview__detail-list li + li {
+	margin-top: 0.25rem;
+}
+
+.overview__detail-list a {
+	font-size: 0.95rem;
+	font-weight: 600;
+	line-height: 1.35;
+	text-transform: uppercase;
+}
+
+.overview__detail-list a:hover {
+	text-decoration: underline;
 }
 </style>

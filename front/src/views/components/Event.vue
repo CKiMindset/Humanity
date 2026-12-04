@@ -47,9 +47,10 @@ const picture = computed(() => {
 			>
 			<span v-else class="card__picture card__picture--empty" role="img" :aria-label="event.title" />
 		</header>
-		<h3 class="card__title">{{ event.title }}</h3>
-		<p v-if="event.description" class="card__text">{{ event.description }}</p>
-		<i class="ri-arrow-right-up-line card__arrow" aria-hidden="true" />
+		<div class="card__body">
+			<h3 class="card__title">{{ event.title }}</h3>
+			<p v-if="event.description" class="card__text">{{ event.description }}</p>
+		</div>
 	</article>
 </template>
 
@@ -58,8 +59,8 @@ const picture = computed(() => {
 	position: relative;
 	display: flex;
 	flex-direction: column;
-	height: 100%;
-	padding: 1.25rem 1.25rem 2.75rem;
+	height: 22rem;
+	padding: 1.25rem;
 	border: 1px solid var(--border);
 	background-color: var(--bg);
 	transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -118,8 +119,15 @@ const picture = computed(() => {
 	color: var(--text-muted);
 }
 
-.card__title {
+.card__body {
+	flex: 1;
+	min-height: 0;
 	margin-top: 1.1rem;
+	overflow-y: auto;
+	scrollbar-width: thin;
+}
+
+.card__title {
 	font-size: 1rem;
 	font-weight: 700;
 	letter-spacing: -0.01em;
@@ -130,12 +138,5 @@ const picture = computed(() => {
 	margin-top: 0.5rem;
 	font-size: 0.88rem;
 	color: var(--text-muted);
-}
-
-.card__arrow {
-	position: absolute;
-	right: 1rem;
-	bottom: 0.85rem;
-	font-size: 1.1rem;
 }
 </style>
