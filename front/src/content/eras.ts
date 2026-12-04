@@ -3,7 +3,7 @@ import type { EraInterface } from '@/interfaces/EraInterface';
 export const MUSEUM_START = 2006;
 export const MUSEUM_END = 2046;
 
-// Les quatre salles. Les réussites viennent de GET /events, rangées ici par leur année.
+// Les quatre salles. Les réussites viennent de GET /api/events, rangées ici par leur année.
 export const eras: EraInterface[] = [
 	{
 		id: 'ere-connectee',

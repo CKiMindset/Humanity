@@ -1,20 +1,22 @@
 import type { EventInterface } from '@/interfaces/EventInterface';
 import API from '@/utils/API';
 
-export interface EventFilters {
-	year?: number;
-	tag?: string;
+interface TagRow {
+	name: string;
 }
 
 export default class EventService {
-	public async getEvents(filters?: EventFilters): Promise<EventInterface[]> {
-		return API.fetchData<EventInterface[]>('events', {
-			year: filters?.year,
-			tag: filters?.tag,
-		});
+	public async getEvents(year?: number): Promise<EventInterface[]> {
+		return API.fetchData<EventInterface[]>('api/events', { year });
+	}
+
+	public async getEventsWithTag(tag: string): Promise<EventInterface[]> {
+		return API.fetchData<EventInterface[]>('api/eventsWithTags', { tag });
 	}
 
 	public async getTags(): Promise<string[]> {
-		return API.fetchData<string[]>('tags');
+		const rows = await API.fetchData<TagRow[]>('api/tags');
+
+		return rows.map((row) => row.name);
 	}
 }

@@ -36,7 +36,7 @@ async function selectTag(tag: string | null): Promise<void> {
 	isFiltering.value = true;
 	error.value = null;
 	try {
-		events.value = await service.getEvents(tag ? { tag } : undefined);
+		events.value = tag ? await service.getEventsWithTag(tag) : await service.getEvents();
 		await nextTick();
 		if (track.value) {
 			track.value.scrollLeft = 0;
