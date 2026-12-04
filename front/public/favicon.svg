@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="favicon-title"><title id="favicon-title">Musée 2046</title>
+<circle cx="32" cy="32" r="29" fill="#fff1dc"/>
+<circle cx="32" cy="32" r="25" fill="#5b2fd6" stroke="#231b33" stroke-width="3"/>
+<circle cx="22" cy="22" r="11" fill="#7a52f0"/>
+<circle cx="31" cy="35" r="15.5" fill="#3d8bff" stroke="#231b33" stroke-width="3"/>
+<path d="M19.5 29.5q3-7 10-5.5q3 4-1.5 7q-5 2-8.5-1.5z" fill="#2fd07a"/>
+<path d="M34 37.5q6-2.5 9.5 1.5q-1.5 6-6.5 6q-4-2.5-3-7.5z" fill="#2fd07a"/>
+<path d="M19 42q3-1.5 5.5 1q-1 3-4 2z" fill="#2fd07a"/>
+<circle cx="27" cy="34.5" r="1.6" fill="#231b33"/><circle cx="35" cy="34.5" r="1.6" fill="#231b33"/>
+<path d="M28.5 38.5q2.5 2 5 0" fill="none" stroke="#231b33" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M18.5 30a13 13 0 0 1 6-8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".6"/>
+<path d="M47 8q1.2 6.8 8 8q-6.8 1.2-8 8q-1.2-6.8-8-8q6.8-1.2 8-8z" fill="#ffc933" stroke="#231b33" stroke-width="2.4" stroke-linejoin="round"/>
+</svg>
