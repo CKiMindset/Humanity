@@ -1,5 +1,7 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { GoogleGenAI } from '@google/genai';
+import { randomUUID } from 'node:crypto';
+import { HttpError } from '../core/httpError';
 
 export interface GeminiMessage {
   role: 'user' | 'model';
@@ -15,7 +17,7 @@ export interface TypingMetrics {
 // ───────────────────────── Configuration ─────────────────────────
 
 // ⚠️ Pas de fallback sur VITE_GEMINI_API_KEY : tout ce qui est préfixé VITE_ finit dans le bundle front.
-const API_KEY = process.env.GEMINI_API_KEY ?? '';
+const API_KEY = process.env.GEMINI_API_KEY?.trim() ?? '';
 
 // Modèles surchargeables sans redéployer (GEMINI_MODELS="modele-a,modele-b")
 const MODELS_FALLBACK = (process.env.GEMINI_MODELS ?? 'gemini-3.5-flash-lite,gemini-3.8-flash')
@@ -32,6 +34,13 @@ const MAX_HISTORY_TEXT_CHARS = 4_000;
 const ai = API_KEY
   ? new GoogleGenAI({ apiKey: API_KEY, httpOptions: { timeout: PER_MODEL_TIMEOUT_MS } })
   : null;
+
+console.info('[detective] gemini_config', {
+  keyConfigured: Boolean(ai),
+  models: MODELS_FALLBACK,
+  perModelTimeoutMs: PER_MODEL_TIMEOUT_MS,
+  totalBudgetMs: TOTAL_BUDGET_MS,
+});
 
 const SYSTEM_PROMPT = `Tu es l'Inspecteur Turing, un détective numérique sarcastique, drôle et perspicace.
 Tu mènes un interrogatoire de ${MAX_TURNS} tours pour déterminer si ton interlocuteur est un HUMAIN ou une IA.
@@ -99,14 +108,18 @@ async function generateWithFallback(
   contents: GeminiMessage[],
   isFinal: boolean,
   clientGone: AbortSignal,
-): Promise<{ text: string; model: string } | null> {
-  if (!ai) return null;
+  context: { requestId: string; turn: number },
+): Promise<{ text: string; model: string } | { reason: string }> {
+  if (!ai) return { reason: 'missing_api_key' };
+  if (!MODELS_FALLBACK.length) return { reason: 'no_models_configured' };
   const deadline = Date.now() + TOTAL_BUDGET_MS;
 
   for (const model of MODELS_FALLBACK) {
     const remaining = deadline - Date.now();
-    if (remaining < 1_000 || clientGone.aborted) break;
+    if (clientGone.aborted) return { reason: 'client_disconnected' };
+    if (remaining < 1_000) return { reason: 'time_budget_exhausted' };
 
+    const started = Date.now();
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), Math.min(PER_MODEL_TIMEOUT_MS, remaining));
     const onClientGone = () => controller.abort();
@@ -128,21 +141,38 @@ async function generateWithFallback(
       const text = response.text?.trim();
       if (text) return { text, model };
 
-      console.warn(
-        `[detective] ${model} : réponse vide (finishReason=${response.candidates?.[0]?.finishReason ?? 'inconnu'})`,
-      );
+      console.warn('[detective] gemini_empty_response', {
+        ...context,
+        model,
+        durationMs: Date.now() - started,
+        finishReason: response.candidates?.[0]?.finishReason,
+        blockReason: response.promptFeedback?.blockReason,
+      });
     } catch (err) {
-      const status = (err as { status?: number }).status;
-      const reason = controller.signal.aborted ? 'timeout/annulé' : err instanceof Error ? err.message : String(err);
-      console.warn(`[detective] ${model} en échec (status=${status ?? 'n/a'}) : ${reason}`);
-      // Clé invalide : inutile de tenter les autres modèles
-      if (status === 401 || status === 403) break;
+      if (clientGone.aborted) return { reason: 'client_disconnected' };
+
+      const rawStatus = (err as { status?: unknown } | null)?.status;
+      const status = typeof rawStatus === 'number' ? rawStatus : undefined;
+      const invalidKey = err instanceof Error && /API_KEY_INVALID|API key not valid/i.test(err.message);
+      const timedOut = controller.signal.aborted || (err instanceof Error && err.name === 'TimeoutError');
+      let reason = 'transport_or_sdk_error';
+      if (invalidKey) reason = 'invalid_api_key';
+      else if (timedOut) reason = 'timeout';
+      else if (status) reason = 'http_error';
+      console.warn('[detective] gemini_attempt_failed', {
+        ...context,
+        model,
+        durationMs: Date.now() - started,
+        status,
+        reason,
+      });
+      if (invalidKey || status === 401 || status === 403) return { reason: 'authentication_or_permission_denied' };
     } finally {
       clearTimeout(timer);
       clientGone.removeEventListener('abort', onClientGone);
     }
   }
-  return null;
+  return { reason: 'all_models_failed' };
 }
 
 // Répliques de secours si tous les modèles sont indisponibles
@@ -169,6 +199,8 @@ function getEmergencyReply(turn: number, metrics: TypingMetrics): string {
 export const DetectiveService = Router();
 
 DetectiveService.post('/', async (req: Request, res: Response, next: NextFunction) => {
+  const requestId = randomUUID();
+  const started = Date.now();
   // Annule les appels Gemini si le visiteur ferme la page ou quitte l'interrogatoire
   const clientGone = new AbortController();
   res.on('close', () => {
@@ -197,13 +229,16 @@ DetectiveService.post('/', async (req: Request, res: Response, next: NextFunctio
 
     const updatedContents: GeminiMessage[] = [...history, { role: 'user', parts: [{ text: enrichedMessage }] }];
 
-    const result = await generateWithFallback(updatedContents, isFinal, clientGone.signal);
+    const context = { requestId, turn: currentTurn };
+    const generation = await generateWithFallback(updatedContents, isFinal, clientGone.signal, context);
     if (clientGone.signal.aborted) return; // plus personne pour lire la réponse
 
-    if (result) {
-      console.log(`[detective] Tour ${currentTurn} servi par ${result.model}`);
+    const durationMs = Date.now() - started;
+    const result = 'text' in generation ? generation : null;
+    if ('reason' in generation) {
+      console.warn('[detective] fallback_used', { ...context, durationMs, reason: generation.reason });
     } else {
-      console.warn(`[detective] Tour ${currentTurn} : mode secours activé`);
+      console.info('[detective] gemini_reply', { ...context, durationMs, model: generation.model });
     }
     const botReply = result?.text ?? getEmergencyReply(currentTurn, metrics);
 
@@ -220,7 +255,7 @@ DetectiveService.post('/', async (req: Request, res: Response, next: NextFunctio
       res.status(400).json({ error: error.message });
       return;
     }
-    console.error('[detective] Erreur critique :', error);
-    next(error);
+    console.error('[detective] unexpected_error', { requestId, durationMs: Date.now() - started });
+    next(new HttpError(500, 'Internal server error'));
   }
 });

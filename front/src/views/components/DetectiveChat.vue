@@ -37,7 +37,7 @@ function resetMetrics() {
 	backspaceCount = 0;
 }
 
-function setVerdict(element: Element | null) {
+function setVerdict(element: unknown) {
 	verdict.value = element instanceof HTMLElement ? element : undefined;
 }
 
@@ -98,7 +98,7 @@ async function sendAnswer() {
 	void scrollToLatest();
 
 	try {
-		const baseUrl = String(process.env.VITE_APP_BASE_API_URL ?? '').replace(/\/$/, '');
+		const baseUrl = String(import.meta.env.VITE_APP_BASE_API_URL ?? '').replace(/\/$/, '');
 		const response = await fetch(`${baseUrl}/api/interrogate`, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
@@ -150,10 +150,12 @@ onBeforeUnmount(cancelRequest);
 	<dialog ref="dialog" class="detective" aria-labelledby="detective-title" @cancel.prevent="closeChat">
 		<header class="detective-header">
 			<div>
-				<p class="detective-kicker">To IA or not to BE</p>
-				<h2 id="detective-title">Inspecteur Turing</h2>
+				<p class="kicker">To IA or not to BE</p>
+				<h2 id="detective-title" class="display">Inspecteur Turing</h2>
 			</div>
-			<button class="detective-close" type="button" aria-label="Quitter l’interrogatoire" @click="closeChat">×</button>
+			<button class="detective-close" type="button" aria-label="Quitter l’interrogatoire" @click="closeChat">
+				<i class="ri-close-line" aria-hidden="true"></i>
+			</button>
 		</header>
 
 		<div class="detective-progress">
