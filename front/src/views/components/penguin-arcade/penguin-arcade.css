@@ -119,7 +119,7 @@
 .pa-pause {position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--pa-bg);border:1px solid var(--pa-border);border-radius:12px;padding:24px;display:grid;gap:14px;pointer-events:auto;text-align:center;}
 .pa-pause strong {font-size:20px;}
 .pa-launcher {position:fixed;right:20px;bottom:20px;z-index:2147482999;}
-.pa-launcher .pa-launch-button {display:flex;gap:8px;align-items:center;background:#142337;color:#fff;padding:12px 17px;border-radius:30px;box-shadow:0 8px 25px #14233740;font-size:14px;}
+.pa-launcher .pa-launch-button {display:flex;gap:8px;align-items:center;background:var(--border-strong);color:#fff;padding:12px 17px;border-radius:0px;box-shadow:0 8px 25px 4px #00000070;font-size:14px;height:48px;width:48px;justify-content:center;}
 .pa-launch-button span {font-size:21px;}
 .pa-error {max-width:280px;background:#651f38;color:#fff;padding:10px;border-radius:8px;}
 @media (max-width:760px) {.pa-hud{gap:7px;padding:8px}.pa-brand{flex-basis:100%}.pa-stats{width:125px}.pa-help{font-size:10px}.pa-overlay button{padding:6px 8px}}
