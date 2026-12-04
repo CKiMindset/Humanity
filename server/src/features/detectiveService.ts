@@ -31,9 +31,9 @@ const TOTAL_BUDGET_MS = 10_000;       // délai max cumulé, tous modèles confo
 const MAX_USER_MESSAGE_CHARS = 1_500;
 const MAX_HISTORY_TEXT_CHARS = 4_000;
 
-const ai = API_KEY
-  ? new GoogleGenAI({ apiKey: API_KEY, httpOptions: { timeout: PER_MODEL_TIMEOUT_MS } })
-  : null;
+// Le délai local est géré par AbortController. Le timeout du SDK envoie
+// aussi X-Server-Timeout, que Google peut rejeter s'il est trop court.
+const ai = API_KEY ? new GoogleGenAI({ apiKey: API_KEY }) : null;
 
 console.info('[detective] gemini_config', {
   keyConfigured: Boolean(ai),
@@ -104,6 +104,37 @@ function parseMetrics(raw: unknown): TypingMetrics {
 
 // ───────────────────────── Appel au LLM ─────────────────────────
 
+function getGeminiErrorDetails(error: unknown) {
+  if (!(error instanceof Error)) return {};
+
+  try {
+    // Le SDK sérialise la réponse HTTP de Google dans Error.message.
+    const body = JSON.parse(error.message) as {
+      error?: { status?: unknown; message?: unknown; details?: unknown };
+    };
+    const payload = body?.error;
+    const googleStatus = typeof payload?.status === 'string' && /^[A-Z_]{1,48}$/.test(payload.status)
+      ? payload.status
+      : undefined;
+    const googleReasons = Array.isArray(payload?.details)
+      ? payload.details.flatMap((detail) => {
+        const reason: unknown = detail?.reason;
+        return typeof reason === 'string' && /^[A-Z_0-9]{1,64}$/.test(reason) ? [reason] : [];
+      })
+      : [];
+    const message = typeof payload?.message === 'string' ? payload.message : '';
+    let hint: string | undefined;
+    if (/API key not valid|API key expired/i.test(message)) hint = 'invalid_api_key';
+    else if (/user location is not supported/i.test(message)) hint = 'unsupported_location';
+    else if (/billing|free tier is not available/i.test(message)) hint = 'check_project_billing';
+    else if (/deadline.*too short|minimum allowed deadline/i.test(message)) hint = 'server_deadline_too_short';
+
+    return { googleStatus, googleReasons, hint };
+  } catch {
+    return {};
+  }
+}
+
 async function generateWithFallback(
   contents: GeminiMessage[],
   isFinal: boolean,
@@ -153,7 +184,9 @@ async function generateWithFallback(
 
       const rawStatus = (err as { status?: unknown } | null)?.status;
       const status = typeof rawStatus === 'number' ? rawStatus : undefined;
-      const invalidKey = err instanceof Error && /API_KEY_INVALID|API key not valid/i.test(err.message);
+      const details = getGeminiErrorDetails(err);
+      const invalidKey = details.hint === 'invalid_api_key' ||
+        details.googleReasons?.some((reason) => reason === 'API_KEY_INVALID' || reason === 'API_KEY_EXPIRED');
       const timedOut = controller.signal.aborted || (err instanceof Error && err.name === 'TimeoutError');
       let reason = 'transport_or_sdk_error';
       if (invalidKey) reason = 'invalid_api_key';
@@ -165,6 +198,7 @@ async function generateWithFallback(
         durationMs: Date.now() - started,
         status,
         reason,
+        ...details,
       });
       if (invalidKey || status === 401 || status === 403) return { reason: 'authentication_or_permission_denied' };
     } finally {
