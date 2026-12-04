@@ -1,10 +1,20 @@
-import { EventInterface } from "@/interfaces/EventInterface";
-import API from "@/utils/API";
+import type { EventInterface } from '@/interfaces/EventInterface';
+import API from '@/utils/API';
+
+export interface EventFilters {
+	year?: number;
+	tag?: string;
+}
 
 export default class EventService {
-	constructor() {}
+	public async getEvents(filters?: EventFilters): Promise<EventInterface[]> {
+		return API.fetchData<EventInterface[]>('events', {
+			year: filters?.year,
+			tag: filters?.tag,
+		});
+	}
 
-	public async getEvents(date?: Date): Promise<EventInterface[]> {
-		return API.fetchData<EventInterface[]>(`events`, { date: date?.toISOString() });
+	public async getTags(): Promise<string[]> {
+		return API.fetchData<string[]>('tags');
 	}
 }

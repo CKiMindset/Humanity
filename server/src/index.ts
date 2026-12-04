@@ -7,7 +7,7 @@ import { errorHandler, notFound } from './core/errorHandler';
 import { rateLimit } from './core/rateLimit';
 import cors, { CorsOptions } from 'cors';
 
-import { events } from './features/events';
+import { events, tags } from './features/events';
 
 const app = express();
 app.use(cors());
@@ -18,6 +18,7 @@ app.use('/api', rateLimit(600, 60_000));
 
 
 app.use('/api', notFound);
+app.get ('/tags', tags);
 app.get ('/events', events);
 
 app.use(notFound);
