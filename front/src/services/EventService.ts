@@ -1,10 +1,22 @@
-import { EventInterface } from "@/interfaces/EventInterface";
-import API from "@/utils/API";
+import type { EventInterface } from '@/interfaces/EventInterface';
+import API from '@/utils/API';
+
+interface TagRow {
+	name: string;
+}
 
 export default class EventService {
-	constructor() {}
+	public async getEvents(year?: number): Promise<EventInterface[]> {
+		return API.fetchData<EventInterface[]>('api/events', { year });
+	}
 
-	public async getEvents(date?: Date): Promise<EventInterface[]> {
-		return API.fetchData<EventInterface[]>(`events`, { date: date?.toISOString() });
+	public async getEventsWithTag(tag: string): Promise<EventInterface[]> {
+		return API.fetchData<EventInterface[]>('api/eventsWithTags', { tag });
+	}
+
+	public async getTags(): Promise<string[]> {
+		const rows = await API.fetchData<TagRow[]>('api/tags');
+
+		return rows.map((row) => row.name);
 	}
 }

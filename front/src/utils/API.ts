@@ -1,28 +1,28 @@
-export default class API {
-	public static async fetchData<T>(endpoint: string, options: any): Promise<T> {
-		const baseUrl: string = import.meta.env.VITE_APP_BASE_API_URL;
+type QueryValue = string | number | boolean | null | undefined;
 
+export default class API {
+	public static async fetchData<T>(endpoint: string, options?: Record<string, QueryValue>): Promise<T> {
+		const baseUrl = String(import.meta.env.VITE_APP_BASE_API_URL ?? '').replace(/\/$/, '');
 		let url = `${baseUrl}/${endpoint}`;
 
-		Object.entries(options || {}).forEach(([key, value]) => {
+		Object.entries(options ?? {}).forEach(([key, value]) => {
 			if (value !== undefined && value !== null) {
-				url += url.includes('?') ? `&${key}=${value}` : `?${key}=${value}`;
+				const encoded = encodeURIComponent(String(value));
+				url += url.includes('?') ? `&${key}=${encoded}` : `?${key}=${encoded}`;
 			}
 		});
 
-		const headers = {
-			Accept: "application/json"
-		};
-
 		const response = await fetch(url, {
 			method: 'GET',
-			headers
+			headers: {
+				Accept: 'application/json',
+			},
 		});
 
 		if (!response.ok) {
 			throw new Error(`Error fetching data: ${response.statusText}`);
 		}
 
-		return response.json();
+		return response.json() as Promise<T>;
 	}
 }
