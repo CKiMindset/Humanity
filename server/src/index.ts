@@ -12,10 +12,10 @@ import { GetTags } from './features/GetTags';
 import { GetEventWithTags } from './features/GetEventWithTags';
 
 const corsOptions: CorsOptions = {
-	origin: true, // Autorise l'origine de la requête (ou mettez 'http://localhost:5173' par exemple)
-	methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-	allowedHeaders: ['Content-Type', 'Authorization'],
-	credentials: true,
+  origin: true, // Autorise l'origine de la requête (ou mettez 'http://localhost:5173' par exemple)
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  credentials: true, // Utile si vous envoyez des cookies ou tokens
 };
 const app = express();
 
