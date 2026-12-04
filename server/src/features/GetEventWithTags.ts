@@ -72,6 +72,7 @@ export async function GetEventWithTags(req: EventsRequest, res: EventsResponse):
       INNER JOIN tags t ON st.tag_id = t.id
       WHERE lower(t.label) = lower($1)
       GROUP BY s.id, s.title, s.description, s.event_date, s.picture_path, s.source
+      ORDER BY s.event_date ASC
     `;
     const result = await pool.query<EventResponse>(eventsQuery, [finalTag]);
 
