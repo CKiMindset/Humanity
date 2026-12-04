@@ -41,9 +41,25 @@ const groups = computed(() => {
 
 const activeYear = ref<number | null>(null);
 const active = computed(() => groups.value.find((group) => group.year === activeYear.value));
+const scroller = ref<HTMLElement | null>(null);
+const track = ref<HTMLElement | null>(null);
 
 function showYear(year: number): void {
 	activeYear.value = year;
+}
+
+function focusYear(year: number): void {
+	showYear(year);
+	const scrollerEl = scroller.value;
+	const trackEl = track.value;
+	if (!scrollerEl || !trackEl) {
+		return;
+	}
+	const ratio = (year - MUSEUM_START) / span;
+	scrollerEl.scrollTo({
+		left: ratio * trackEl.clientWidth - scrollerEl.clientWidth / 2,
+		behavior: 'smooth',
+	});
 }
 </script>
 
@@ -56,7 +72,8 @@ function showYear(year: number): void {
 				lede="De la première poche connectée à la courbe des émissions qui s'inverse : chaque point est une salle à visiter."
 			/>
 			<div class="overview">
-				<div class="overview__track">
+				<div ref="scroller" class="overview__scroller">
+				<div ref="track" class="overview__track">
 					<a
 						v-for="era in eras"
 						:key="era.id"
@@ -73,9 +90,16 @@ function showYear(year: number): void {
 						class="overview__tick"
 						:class="`overview__tick--${tick.kind}`"
 						:style="{ left: position(tick.year) }"
-						aria-hidden="true"
+						:aria-hidden="tick.kind !== 'major'"
 					>
-						<span v-if="tick.kind === 'major'" class="overview__tick-label mono">{{ tick.year }}</span>
+						<button
+							v-if="tick.kind === 'major'"
+							type="button"
+							class="overview__tick-label mono"
+							@click="focusYear(tick.year)"
+						>
+							{{ tick.year }}
+						</button>
 					</span>
 					<button
 						v-for="group in groups"
@@ -87,18 +111,17 @@ function showYear(year: number): void {
 						:aria-label="`${group.year}, ${group.items.length} réussites`"
 						@mouseenter="showYear(group.year)"
 						@focus="showYear(group.year)"
-						@click="showYear(group.year)"
+						@click="focusYear(group.year)"
 					/>
-					<span class="overview__now mono" :style="{ left: position(MUSEUM_END) }">{{ MUSEUM_END }} · Aujourd'hui</span>
 				</div>
+				</div>
+				<p class="overview__now mono">{{ MUSEUM_END }} · Aujourd'hui</p>
 				<div class="overview__detail" aria-live="polite">
 					<p v-if="!active" class="overview__hint">Survolez un point pour lire les réussites de l'année.</p>
 					<template v-else>
 						<p class="overview__detail-year mono">{{ active.year }}</p>
 						<ul class="overview__detail-list">
-							<li v-for="item in active.items" :key="item.id">
-								<a :href="`#${active.eraId}`">{{ item.title }}</a>
-							</li>
+							<li v-for="item in active.items" :key="item.id">{{ item.title }}</li>
 						</ul>
 					</template>
 				</div>
@@ -110,15 +133,17 @@ function showYear(year: number): void {
 <style scoped>
 .overview {
 	margin-top: 2.5rem;
+}
+
+.overview__scroller {
 	overflow-x: auto;
-	padding-bottom: 0.5rem;
+	padding-bottom: 0.35rem;
 }
 
 .overview__track {
 	position: relative;
-	min-width: 1000px;
+	min-width: 1680px;
 	height: 108px;
-	margin-right: 7rem;
 }
 
 .overview__era {
@@ -182,9 +207,18 @@ function showYear(year: number): void {
 	position: absolute;
 	top: 22px;
 	left: 0;
-	transform: translateX(-50%);
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: inherit;
 	font-size: 0.65rem;
 	font-weight: 600;
+	cursor: pointer;
+	transform: translateX(-50%);
+}
+
+.overview__tick-label:hover {
+	text-decoration: underline;
 }
 
 .overview__marker {
@@ -206,16 +240,15 @@ function showYear(year: number): void {
 }
 
 .overview__now {
-	position: absolute;
-	top: 78px;
-	transform: translateX(-100%);
+	width: fit-content;
+	margin-top: 0.45rem;
+	margin-left: auto;
 	padding: 0.35rem 0.6rem;
 	background-color: var(--text);
 	color: var(--on-accent);
 	font-size: 0.65rem;
 	letter-spacing: 0.1em;
 	text-transform: uppercase;
-	white-space: nowrap;
 }
 
 .overview__detail {
@@ -245,14 +278,10 @@ function showYear(year: number): void {
 	margin-top: 0.25rem;
 }
 
-.overview__detail-list a {
+.overview__detail-list li {
 	font-size: 0.95rem;
 	font-weight: 600;
 	line-height: 1.35;
 	text-transform: uppercase;
-}
-
-.overview__detail-list a:hover {
-	text-decoration: underline;
 }
 </style>
