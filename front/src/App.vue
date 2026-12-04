@@ -3,6 +3,7 @@ import { RouterView } from 'vue-router';
 import SiteFooter from '@/views/components/layout/SiteFooter.vue';
 import SiteHeader from '@/views/components/layout/SiteHeader.vue';
 import { PenguinArcade } from '@/views/components/penguin-arcade';
+import DetectiveChat from '@/views/components/DetectiveChat.vue';
 
 const gameTargets = `
 	main :is(
@@ -34,6 +35,8 @@ const gameTargets = `
 	</main>
 
 	<SiteFooter />
+
+	<DetectiveChat />
 
 	<PenguinArcade
 		target="#app"
