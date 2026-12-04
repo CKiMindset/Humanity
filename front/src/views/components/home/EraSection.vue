@@ -144,6 +144,7 @@ function slide(direction: number): void {
 
 .slider__track {
 	display: flex;
+	align-items: flex-start;
 	gap: 1.25rem;
 	margin: 0;
 	padding-top: 2.25rem;

@@ -81,8 +81,8 @@ function slide(direction: number): void {
 	<section id="visite-guidee" class="section">
 		<div class="container">
 			<SectionHeading
-				kicker="Visite guidée"
-				title="Filtrer par thème"
+				kicker="Filtrer par thème"
+				title="Visite guidée"
 				lede="Chaque tag est un parcours. Choisis un thème pour ne garder que les réussites qui le portent."
 			/>
 			<p v-if="isLoading" class="state">Chargement des réussites…</p>
@@ -208,6 +208,7 @@ function slide(direction: number): void {
 
 .slider__track {
 	display: flex;
+	align-items: flex-start;
 	gap: 1.25rem;
 	margin: 0;
 	padding-top: 2.25rem;
